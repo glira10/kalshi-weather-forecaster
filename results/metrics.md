@@ -4,52 +4,60 @@ Trained through 2014, validated 2015-2019, tested on every day from 2020 on. The
 
 ## New York (Central Park)
 
-Data from 1940-01-01; test 2020-01-01 to 2026-12-22 (2,548 days).
+Data from 1940-01-01; test 2020-01-01 to 2026-12-22 (2,539 days).
 
 | Forecast | MAE (F) | RMSE (F) | Within 2F | 2F bracket hit |
 |---|---|---|---|---|
-| This model (v2) | 4.82 | 6.18 | 27% | 14% |
-| Yesterday's high | 5.67 | 7.49 | 24% | 12% |
-| Normal for the date | 6.40 | 8.28 | 20% | 10% |
-| Original 2024 model | 15.88 | 19.62 | 7% | 3% |
+| With NWS forecast (v3) | 2.04 | 2.70 | 69% | 33% |
+| History only (v2) | 4.83 | 6.18 | 33% | 14% |
+| NWS GFS MOS alone | 2.23 | 2.99 | 65% | 29% |
+| Yesterday's high | 5.68 | 7.50 | 30% | 12% |
+| Normal for the date | 6.40 | 8.29 | 26% | 10% |
+| Original 2024 model | 15.91 | 19.65 | 9% | 3% |
 
-80% forecast interval contained the actual high on 83% of test days (target: 80%).
+The With NWS forecast (v3) 80% forecast interval contained the actual high on 85% of test days (target: 80%).
 
 ## Miami (Miami International Airport)
 
-Data from 1948-01-01; test 2020-01-01 to 2026-12-22 (2,544 days).
+Data from 1948-01-01; test 2020-01-01 to 2026-12-22 (2,535 days).
 
 | Forecast | MAE (F) | RMSE (F) | Within 2F | 2F bracket hit |
 |---|---|---|---|---|
-| This model (v2) | 2.06 | 2.93 | 63% | 38% |
-| Yesterday's high | 2.33 | 3.49 | 59% | 34% |
-| Normal for the date | 3.50 | 4.39 | 34% | 17% |
-| Original 2024 model | 6.52 | 8.64 | 26% | 13% |
+| With NWS forecast (v3) | 1.27 | 1.74 | 88% | 51% |
+| History only (v2) | 2.07 | 2.94 | 71% | 38% |
+| NWS GFS MOS alone | 1.34 | 1.86 | 85% | 46% |
+| Yesterday's high | 2.34 | 3.50 | 68% | 34% |
+| Normal for the date | 3.50 | 4.39 | 42% | 16% |
+| Original 2024 model | 6.54 | 8.66 | 31% | 13% |
 
-80% forecast interval contained the actual high on 82% of test days (target: 80%).
+The With NWS forecast (v3) 80% forecast interval contained the actual high on 83% of test days (target: 80%).
 
 ## Chicago (Midway Airport)
 
-Data from 1997-05-01; test 2020-01-01 to 2026-12-23 (2,549 days).
+Data from 1997-05-01; test 2020-01-01 to 2026-12-23 (2,540 days).
 
 | Forecast | MAE (F) | RMSE (F) | Within 2F | 2F bracket hit |
 |---|---|---|---|---|
-| This model (v2) | 5.88 | 7.57 | 23% | 12% |
-| Yesterday's high | 6.24 | 8.37 | 24% | 13% |
-| Normal for the date | 7.88 | 10.01 | 18% | 9% |
-| Original 2024 model | 17.82 | 21.62 | 6% | 3% |
+| With NWS forecast (v3) | 2.35 | 3.11 | 63% | 28% |
+| History only (v2) | 5.88 | 7.58 | 28% | 12% |
+| NWS GFS MOS alone | 2.58 | 3.48 | 59% | 26% |
+| Yesterday's high | 6.25 | 8.38 | 30% | 13% |
+| Normal for the date | 7.89 | 10.02 | 22% | 9% |
+| Original 2024 model | 17.85 | 21.65 | 8% | 3% |
 
-80% forecast interval contained the actual high on 80% of test days (target: 80%).
+The With NWS forecast (v3) 80% forecast interval contained the actual high on 87% of test days (target: 80%).
 
 ## Austin (Bergstrom Airport)
 
-Data from 1948-03-01; test 2020-01-01 to 2026-12-22 (2,548 days).
+Data from 1948-03-01; test 2020-01-01 to 2026-12-22 (2,539 days).
 
 | Forecast | MAE (F) | RMSE (F) | Within 2F | 2F bracket hit |
 |---|---|---|---|---|
-| This model (v2) | 4.46 | 6.27 | 37% | 20% |
-| Yesterday's high | 4.79 | 7.03 | 38% | 21% |
-| Normal for the date | 7.12 | 9.11 | 18% | 10% |
-| Original 2024 model | 11.82 | 15.40 | 11% | 5% |
+| With NWS forecast (v3) | 2.06 | 2.85 | 71% | 35% |
+| History only (v2) | 4.47 | 6.28 | 43% | 20% |
+| NWS GFS MOS alone | 2.38 | 3.24 | 62% | 27% |
+| Yesterday's high | 4.80 | 7.05 | 44% | 21% |
+| Normal for the date | 7.12 | 9.11 | 22% | 10% |
+| Original 2024 model | 11.84 | 15.42 | 13% | 5% |
 
-80% forecast interval contained the actual high on 84% of test days (target: 80%).
+The With NWS forecast (v3) 80% forecast interval contained the actual high on 85% of test days (target: 80%).

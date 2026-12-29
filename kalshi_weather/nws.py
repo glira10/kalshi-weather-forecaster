@@ -62,3 +62,23 @@ def forecast_high(city, day):
             temp = period["temperature"]
             return temp if period.get("temperatureUnit", "F") == "F" else temp * 9 / 5 + 32
     return None
+
+
+MOS_API = "https://mesonet.agron.iastate.edu/api/1/mos.json"
+
+
+def mos_forecast_high(city, day):
+    """Today's GFS MOS forecast high (deg F) from the 00Z run, via the Iowa Environmental Mesonet."""
+    params = {"station": city.nws_station, "model": "GFS", "runtime": f"{day.isoformat()}T00:00Z"}
+    try:
+        resp = requests.get(MOS_API, params=params, headers=HEADERS, timeout=30)
+        if resp.status_code == 404:
+            return None
+        resp.raise_for_status()
+    except requests.RequestException:
+        return None
+    target = f"{(day + timedelta(days=1)).isoformat()} 00:00"
+    for row in resp.json().get("data", []):
+        if row.get("ftime") == target and row.get("n_x") is not None:
+            return float(row["n_x"])
+    return None

@@ -6,12 +6,14 @@ from .brackets import bracket_probability
 INK = "#191919"
 MUTED = "#666666"
 GRID = "#e6e6e6"
-SERIES = {  # fixed order, colorblind-checked
-    "This model (v2)": "#257de0",
+# Color follows the forecast, in every chart. Three checked hues plus neutral gray.
+SERIES = {
+    "With NWS forecast (v3)": "#257de0",
     "Original 2024 model": "#f47230",
-    "Yesterday's high": "#00b894",
-    "Normal for the date": "#f2a600",
+    "NWS GFS MOS alone": "#00b894",
+    "History only (v2)": "#9a9a9a",
 }
+DOTPLOT = list(SERIES)                     # the four forecasts the dot plot compares
 SHORT = {"nyc": "New York", "mia": "Miami", "chi": "Chicago", "aus": "Austin"}
 
 
@@ -38,7 +40,7 @@ def _year_to_show(index):
     return last if (index.year == last).sum() >= 300 else last - 1
 
 
-def backtest_grid(runs, path):
+def backtest_grid(runs, main, path):
     """2x2 small multiples: actual high vs. forecasts for the latest full test year."""
     plt = _style()
     fig, axes = plt.subplots(2, 2, figsize=(12, 6.6), dpi=160, sharey=True)
@@ -46,14 +48,13 @@ def backtest_grid(runs, path):
         year = _year_to_show(index)
         m = index.year == year
         ax.plot(index[m], actual[m], color=INK, lw=1.1, label="Actual high")
-        ax.plot(index[m], preds["This model (v2)"][m], color=SERIES["This model (v2)"], lw=1.2,
-                label="This model (v2)")
+        ax.plot(index[m], preds[main][m], color=SERIES.get(main, "#257de0"), lw=1.2, label=main)
         if "Original 2024 model" in preds:
             ax.plot(index[m], preds["Original 2024 model"][m], color=SERIES["Original 2024 model"],
                     lw=2, ls=(0, (4, 2)), label="Original 2024 model")
-        mae = np.abs(preds["This model (v2)"][m] - actual[m]).mean()
+        mae = np.abs(preds[main][m] - actual[m]).mean()
         ax.set_title(f"{SHORT[key]}  ·  {year}", pad=6)
-        ax.text(0.99, 0.04, f"v2 avg error {mae:.1f}°F", transform=ax.transAxes,
+        ax.text(0.99, 0.04, f"avg error {mae:.1f}°F", transform=ax.transAxes,
                 ha="right", va="bottom", fontsize=9, color=MUTED)
         ax.grid(axis="y", color=GRID, lw=0.8)
         ax.set_ylim(-5, 110)
@@ -76,7 +77,8 @@ def error_dotplot(results, path):
     plt = _style()
     keys = list(results)
     fig, ax = plt.subplots(figsize=(9, 3.6), dpi=160)
-    names = [n for n in SERIES if n in results[keys[0]][0]]
+    names = [n for n in DOTPLOT if n in results[keys[0]][0]]
+    main = results[keys[0]][1]["main"]
     for i, key in enumerate(keys):
         rows = results[key][0]
         y = len(keys) - 1 - i
@@ -86,8 +88,8 @@ def error_dotplot(results, path):
             v = rows[n]["MAE (F)"]
             ax.scatter(v, y, s=90, color=SERIES[n], edgecolor="white", linewidth=2, zorder=3,
                        label=n if i == 0 else None)
-        v2 = rows["This model (v2)"]["MAE (F)"]
-        ax.annotate(f"{v2:.1f}", (v2, y), xytext=(0, 9), textcoords="offset points",
+        best = rows[main]["MAE (F)"]
+        ax.annotate(f"{best:.1f}", (best, y), xytext=(0, 9), textcoords="offset points",
                     ha="center", fontsize=9, color=INK, fontweight="semibold")
         if "Original 2024 model" in rows:
             v1 = rows["Original 2024 model"]["MAE (F)"]
@@ -108,7 +110,7 @@ def error_dotplot(results, path):
     plt.close(fig)
 
 
-def bracket_example(day, mu, sigma, actual, city_name, path, width=2, span=10):
+def bracket_example(day, mu, sigma, actual, city_name, path, width=2, span=8):
     """The model's chance for each 2-degree bracket on one test day."""
     plt = _style()
     start = int(np.floor((mu - span * width / 2) / width) * width)

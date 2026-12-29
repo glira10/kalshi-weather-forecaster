@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 
+from kalshi_weather.data import FEATURES
 from kalshi_weather.model import ForecastModel, train_model
 
 
@@ -19,7 +20,7 @@ def test_train_beats_normals_and_round_trips(tmp_path):
     df = _toy()
     train, val = df.iloc[:3300], df.iloc[3300:]
     model = train_model("toy", train, val, max_epochs=15, patience=5)
-    feats = model.features(df).iloc[3300:].dropna()
+    feats = model.features(df).iloc[3300:].dropna(subset=FEATURES + ["tmax"])
     pred = model.predict_rows(feats)
     mae_model = np.abs(pred - feats.tmax.values).mean()
     mae_normal = np.abs(feats.clim.values - feats.tmax.values).mean()

@@ -27,36 +27,50 @@ from .cities import get_cities
 from .data import FEATURES, load_city
 from .kalshi import KalshiClient, event_ticker
 from .model import ForecastModel
-from .nws import forecast_high, recent_daily_highs
+from .nws import forecast_high, mos_forecast_high, recent_daily_highs
 from .train import MODEL_DIR
 
 CLOSED = {"closed", "settled", "finalized", "determined"}
 
 
-def history_through(city, day):
-    """Archive history plus NWS observations to fill the days since the archive ends."""
+def history_through(city, day, with_mos=False):
+    """Archive history, plus NWS observations (and recent MOS forecasts) for the days since."""
     hist = load_city(city.key)
     last = hist.tmax.last_valid_index().date()
     frame = hist.reindex(pd.date_range(hist.index.min(), day, freq="D"))
     if last < day - timedelta(days=1):
         recent = recent_daily_highs(city, last + timedelta(days=1), day - timedelta(days=1))
         frame.update(recent)
+    if with_mos:                                   # v3 also needs MOS's misses over the past week
+        if "mos_max" not in frame:
+            frame["mos_max"] = float("nan")
+        for back in range(1, 9):
+            d = day - timedelta(days=back)
+            if pd.isna(frame.at[pd.Timestamp(d), "mos_max"]):
+                frame.at[pd.Timestamp(d), "mos_max"] = mos_forecast_high(city, d)
     return frame
 
 
 def forecast(city, day):
-    path = MODEL_DIR / f"{city.key}.pt"
-    if not path.exists():
-        raise SystemExit(f"{path.name} not found. Run: python -m kalshi_weather.train")
-    model = ForecastModel.load(path)
-    feats = model.features(history_through(city, day)).loc[[pd.Timestamp(day)]]
+    """(forecast high, typical error, problem, which model, MOS value) for one city and day."""
+    v2_path, v3_path = MODEL_DIR / f"{city.key}.pt", MODEL_DIR / f"{city.key}_mos.pt"
+    if not v2_path.exists():
+        raise SystemExit(f"{v2_path.name} not found. Run: python -m kalshi_weather.train")
+    mos = mos_forecast_high(city, day) if v3_path.exists() else None
+    frame = history_through(city, day, with_mos=mos is not None)
+    if mos is not None:
+        frame.loc[pd.Timestamp(day), "mos_max"] = mos
+        model, label = ForecastModel.load(v3_path), "v3, with NWS MOS"
+    else:
+        model, label = ForecastModel.load(v2_path), "v2, history only"
+    feats = model.features(frame).loc[[pd.Timestamp(day)]]
     if pd.isna(feats["tmin_anom_1"].iloc[0]):      # a missing low matters little: assume normal
         feats["tmin_anom_1"] = 0.0
         print("  Note: yesterday's low is missing; assuming it was normal.")
-    missing = [f for f in FEATURES if pd.isna(feats[f].iloc[0])]
+    missing = [f for f in model.feature_names if pd.isna(feats[f].iloc[0])]
     if missing:
-        return None, None, f"missing recent highs ({', '.join(missing)})"
-    return float(model.predict_rows(feats)[0]), model.sigma(day.month), None
+        return None, None, f"missing recent highs ({', '.join(missing)})", label, mos
+    return float(model.predict_rows(feats)[0]), model.sigma(day.month), None, label, mos
 
 
 def main():
@@ -85,11 +99,13 @@ def main():
 
     for city in get_cities(args.cities):
         print(f"\n== {city.name} | {day} ==")
-        mu, sigma, problem = forecast(city, day)
+        mu, sigma, problem, label, mos = forecast(city, day)
         if problem:
             print(f"  Skipped: {problem}.")
             continue
-        print(f"  Model forecast high {mu:.1f} F (typical error +/- {sigma:.1f} F)")
+        print(f"  Model forecast high {mu:.1f} F (typical error +/- {sigma:.1f} F; {label})")
+        if mos is not None:
+            print(f"  GFS MOS forecast high {mos:.0f} F")
         nws_high = forecast_high(city, day)
         if nws_high is None:
             print("  NWS forecast: not available")
