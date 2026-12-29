@@ -1,0 +1,15 @@
+# secrets: never commit these
+.env
+*.pem
+*.key
+
+# local and generated
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+models/*.pt
