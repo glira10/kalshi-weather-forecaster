@@ -14,6 +14,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from . import charts
 from .cities import get_cities
 from .data import FEATURES, ROOT, load_city, split_by_date
 from .legacy import best_of_runs
@@ -55,7 +56,7 @@ def evaluate_city(city, skip_v1=False):
     coverage = np.mean(np.abs(preds["This model (v2)"] - actual) <= Z80 * sigma)
     meta = {"test_start": feats.index.min().date(), "test_end": feats.index.max().date(),
             "days": len(feats), "coverage80": coverage, "first_day": df.index.min().date()}
-    return rows, meta, feats.index, actual, preds
+    return rows, meta, feats.index, actual, preds, model, feats
 
 
 def to_markdown(results):
@@ -105,17 +106,25 @@ def main():
     args = ap.parse_args()
 
     RESULTS.mkdir(exist_ok=True)
-    results = {}
+    results, runs, examples = {}, {}, {}
     for city in get_cities(args.cities):
         print(f"Evaluating {city.name} ...")
-        rows, meta, index, actual, preds = evaluate_city(city, args.skip_v1)
+        rows, meta, index, actual, preds, model, feats = evaluate_city(city, args.skip_v1)
         results[city] = (rows, meta)
+        runs[city.key] = (index, actual, preds)
+        last = feats.index[-1]                       # most recent test day, not cherry-picked
+        examples[city.key] = (last, float(preds["This model (v2)"][-1]),
+                              model.sigma(last.month), float(actual[-1]), city.name)
         for name, s in rows.items():
             print(f"  {name:22s} MAE {s['MAE (F)']:5.2f}  within 2F {s['Within 2F']:4.0%}  "
                   f"bracket hit {s['2F bracket hit']:4.0%}")
         print(f"  80% interval coverage {meta['coverage80']:.0%}")
         plot(city, index, actual, preds, RESULTS / f"{city.key}_backtest.png")
     (RESULTS / "metrics.md").write_text(to_markdown(results))
+    charts.backtest_grid(runs, RESULTS / "backtest_grid.png")
+    charts.error_dotplot({c.key: v for c, v in results.items()}, RESULTS / "error_by_city.png")
+    if "nyc" in examples:
+        charts.bracket_example(*examples["nyc"], RESULTS / "bracket_example.png")
     print(f"Wrote {RESULTS / 'metrics.md'}")
 
 
