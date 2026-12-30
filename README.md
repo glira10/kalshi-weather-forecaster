@@ -56,7 +56,7 @@ v2 (below) only knew past weather, and it couldn't beat "same as yesterday" by m
 - **It only trades on an edge, with guardrails.** A trade has to beat the price after Kalshi's fee by a set margin. The script shows the NWS forecast next to the model's and skips a city when they're more than 4°F apart. It treats any "edge" above 25 cents as model error, skips long shots priced under 5 cents, and warns when it runs late enough that the market can already see the day's temperatures. At most one trade per city, a spending cap, dry run by default, and you type YES before any real order goes out.
 - **The right stations.** History comes from the stations Kalshi settles on (Central Park, Miami International, Chicago Midway, Austin-Bergstrom). The last few days, which NOAA's archive doesn't have yet, come from NWS hourly readings.
 - **The current Kalshi API:** key-based request signing (RSA-PSS) and the V2 order endpoint. Secrets live in `.env` or a key file, never in the code.
-- **One package for all four cities** instead of four copied scripts, with 18 tests that run on every push.
+- **One package for all four cities** instead of four copied scripts, with 20 tests that run on every push.
 
 ## Results
 
@@ -141,7 +141,7 @@ kalshi_weather/
   trade.py        daily forecast and trade list
   legacy.py       the original 2024 model, kept only for comparison
   update_data.py  refreshes data/
-tests/            18 tests, run by GitHub Actions on every push
+tests/            20 tests, run by GitHub Actions on every push
 ```
 
 </details>

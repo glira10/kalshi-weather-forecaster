@@ -43,23 +43,39 @@ class KalshiClient:
         if self._key is None:
             if not (self.key_id and self.private_key_path):
                 raise SystemExit("Set KALSHI_API_KEY_ID and KALSHI_PRIVATE_KEY_PATH to trade.")
+            import re
             from cryptography.hazmat.primitives import serialization
             with open(os.path.expanduser(self.private_key_path), "rb") as f:
-                self._key = serialization.load_pem_private_key(f.read(), password=None)
+                raw = f.read()
+            # Kalshi can save the key as a .txt with other text around it; keep just the PEM block.
+            block = re.search(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----.+?-----END [A-Z ]*PRIVATE KEY-----",
+                              raw, re.S)
+            if not block:
+                raise SystemExit(f"No private key found in {self.private_key_path}.")
+            self._key = serialization.load_pem_private_key(block.group(0), password=None)
         return self._key
 
     def _auth_headers(self, method, path):
-        """Kalshi signs timestamp + METHOD + path (no query string) with RSA-PSS SHA-256."""
+        """Kalshi signs timestamp + METHOD + path (no query string).
+
+        Ed25519 keys sign the message directly; RSA keys use RSA-PSS with SHA-256.
+        """
         from cryptography.hazmat.primitives import hashes
         from cryptography.hazmat.primitives.asymmetric import padding
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
         ts = str(int(time.time() * 1000))
         full_path = urlparse(self.base_url + path).path
-        sig = self._private_key().sign(
-            (ts + method + full_path).encode(),
-            padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.DIGEST_LENGTH),
-            hashes.SHA256(),
-        )
+        message = (ts + method + full_path).encode()
+        key = self._private_key()
+        if isinstance(key, Ed25519PrivateKey):
+            sig = key.sign(message)
+        else:
+            sig = key.sign(
+                message,
+                padding.PSS(mgf=padding.MGF1(hashes.SHA256()), salt_length=padding.PSS.DIGEST_LENGTH),
+                hashes.SHA256(),
+            )
         return {
             "KALSHI-ACCESS-KEY": self.key_id,
             "KALSHI-ACCESS-SIGNATURE": base64.b64encode(sig).decode(),
